@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { ConsultationPage } from '../pages/ConsultationPage';
-import { VALID_USER, INVALID_INPUTS, EXPECTED_URLS, MICHIGAN_ZIP_CODES } from '../data/test-data';
+import { VALID_USER, INVALID_INPUTS, EXPECTED_URLS, MICHIGAN_ZIP_CODES, DEFAULT_FORM_DATA } from '../data/test-data';
+import { TIMEOUTS } from '../utils/constants';
 
 /**
  * Test Suite: Multi-Step Consultation Form
@@ -19,8 +20,8 @@ test.describe('Consultation Form - Multi-Step Flow', () => {
   test('should successfully submit complete multi-step form with valid data', async ({ page }) => {
     const formData = {
       zipCode: MICHIGAN_ZIP_CODES.detroit,
-      interests: ['Safety'],
-      propertyType: 'Owned House / Condo',
+      interests: DEFAULT_FORM_DATA.interests,
+      propertyType: DEFAULT_FORM_DATA.propertyType,
       name: VALID_USER.name,
       email: VALID_USER.email,
       phoneNumber: VALID_USER.phoneNumber,
@@ -28,72 +29,41 @@ test.describe('Consultation Form - Multi-Step Flow', () => {
     
     await consultationPage.submitCompleteForm(formData);
     
-    await expect(page).toHaveURL(EXPECTED_URLS.thankYouPage, { timeout: 10000 });
+    await expect(page).toHaveURL(EXPECTED_URLS.thankYouPage, { timeout: TIMEOUTS.MEDIUM });
     await expect(page).toHaveTitle(/thank you/i);
   });
 
-  test('Should reject ZIP code with less than 5 digits', async ({ page }) => {
-    const invalidZip = INVALID_INPUTS.zipCode.tooShort;
-    const currentURL = page.url();
-    
-    await consultationPage.fillStep1ZipCode(invalidZip);
-    
-    const hasError = await consultationPage.hasZipCodeError();
-    expect(hasError).toBe(true);
-    await expect(page).toHaveURL(currentURL);
-  });
+  const invalidZipTests = [
+    { name: 'less than 5 digits', zipCode: INVALID_INPUTS.zipCode.tooShort },
+    { name: 'more than 5 digits', zipCode: INVALID_INPUTS.zipCode.tooLong },
+    { name: 'containing letters', zipCode: INVALID_INPUTS.zipCode.withLetters },
+  ];
 
-  test('Should reject ZIP code with more than 5 digits', async ({ page }) => {
-    const invalidZip = INVALID_INPUTS.zipCode.tooLong;
-    const currentURL = page.url();
-    
-    await consultationPage.fillStep1ZipCode(invalidZip);
-    
-    const hasError = await consultationPage.hasZipCodeError();
-    expect(hasError).toBe(true);
-    await expect(page).toHaveURL(currentURL);
-  });
-
-  test('Should reject ZIP code containing letters', async ({ page }) => {
-    const invalidZip = INVALID_INPUTS.zipCode.withLetters;
-    const currentURL = page.url();
-    
-    await consultationPage.fillStep1ZipCode(invalidZip);
-    
-    const hasError = await consultationPage.hasZipCodeError();
-    expect(hasError).toBe(true);
-    await expect(page).toHaveURL(currentURL);
-  });
+  for (const testCase of invalidZipTests) {
+    test(`Should reject ZIP code with ${testCase.name}`, async ({ page }) => {
+      const currentURL = page.url();
+      
+      await consultationPage.fillStep1ZipCode(testCase.zipCode);
+      
+      const hasError = await consultationPage.hasZipCodeError();
+      expect(hasError).toBe(true);
+      await expect(page).toHaveURL(currentURL);
+    });
+  }
 
   test('Should block ZIP codes outside Michigan service area', async ({ page }) => {
     const outOfAreaZip = INVALID_INPUTS.zipCode.outOfArea;
     
     await consultationPage.fillStep1ZipCode(outOfAreaZip);
     
-    await expect(page.locator('text=/sorry.*unfortunately/i').first()).toBeVisible({ timeout: 5000 });
+    await expect(page.locator('text=/sorry.*unfortunately/i').first()).toBeVisible({ timeout: TIMEOUTS.SHORT });
   });
 
   test('Should reject email without @ symbol', async ({ page }) => {
-    const formData = {
-      zipCode: MICHIGAN_ZIP_CODES.detroit,
-      interests: ['Safety'],
-      propertyType: 'Owned House / Condo',
-      name: VALID_USER.name,
-      email: INVALID_INPUTS.email.missingAt,
-      phoneNumber: VALID_USER.phoneNumber,
-    };
+    await consultationPage.navigateToStep4();
     
-    await consultationPage.fillStep1ZipCode(formData.zipCode);
-    await consultationPage.safetyCheckbox.waitFor({ state: 'visible', timeout: 10000 });
-    
-    await consultationPage.fillStep2Interests(formData.interests);
-    await consultationPage.ownedHouseRadio.waitFor({ state: 'visible', timeout: 10000 });
-    
-    await consultationPage.fillStep3PropertyType(formData.propertyType);
-    await consultationPage.nameInput.waitFor({ state: 'visible', timeout: 10000 });
-    
-    await consultationPage.nameInput.fill(formData.name);
-    await consultationPage.emailInput.fill(formData.email);
+    await consultationPage.nameInput.fill(VALID_USER.name);
+    await consultationPage.emailInput.fill(INVALID_INPUTS.email.missingAt);
     await consultationPage.goToEstimateButton.click();
     
     const validationMessage = await consultationPage.getValidationMessage(consultationPage.emailInput);
@@ -118,16 +88,9 @@ test.describe('Consultation Form - Multi-Step Flow', () => {
   });
 
   test('Should reject phone number with less than 10 digits', async ({ page }) => {
-    const formData = {
-      phoneNumber: INVALID_INPUTS.phoneNumber.tooShort,
-    };
+    await consultationPage.navigateToStep5();
     
-    await consultationPage.navigateToStep5({
-      name: VALID_USER.name,
-      email: VALID_USER.email,
-    });
-    
-    await consultationPage.phoneNumberInput.fill(formData.phoneNumber);
+    await consultationPage.phoneNumberInput.fill(INVALID_INPUTS.phoneNumber.tooShort);
     await consultationPage.submitButton.click();
     
     await page.waitForLoadState('networkidle');
@@ -136,14 +99,9 @@ test.describe('Consultation Form - Multi-Step Flow', () => {
   });
 
   test('Should reject phone number containing letters', async ({ page }) => {
-    const phoneNumber = INVALID_INPUTS.phoneNumber.withLetters;
+    await consultationPage.navigateToStep5();
     
-    await consultationPage.navigateToStep5({
-      name: VALID_USER.name,
-      email: VALID_USER.email,
-    });
-    
-    await consultationPage.phoneNumberInput.fill(phoneNumber);
+    await consultationPage.phoneNumberInput.fill(INVALID_INPUTS.phoneNumber.withLetters);
     await consultationPage.submitButton.click();
     
     await page.waitForLoadState('networkidle');
@@ -182,23 +140,17 @@ test.describe('Consultation Form - Behavior and UX', () => {
   });
 
   test('Should navigate through all 5 steps with valid data', async ({ page }) => {
-    await consultationPage.fillStep1ZipCode(MICHIGAN_ZIP_CODES.detroit);
-    await consultationPage.safetyCheckbox.waitFor({ state: 'visible', timeout: 10000 });
-    await expect(consultationPage.safetyCheckbox).toBeVisible();
+    const formData = {
+      zipCode: MICHIGAN_ZIP_CODES.detroit,
+      interests: DEFAULT_FORM_DATA.interests,
+      propertyType: DEFAULT_FORM_DATA.propertyType,
+      name: VALID_USER.name,
+      email: VALID_USER.email,
+      phoneNumber: VALID_USER.phoneNumber,
+    };
     
-    await consultationPage.fillStep2Interests(['Safety']);
-    await consultationPage.ownedHouseRadio.waitFor({ state: 'visible', timeout: 10000 });
-    await expect(consultationPage.ownedHouseRadio).toBeVisible();
+    await consultationPage.submitCompleteForm(formData);
     
-    await consultationPage.fillStep3PropertyType('Owned House / Condo');
-    await consultationPage.nameInput.waitFor({ state: 'visible', timeout: 10000 });
-    await expect(consultationPage.nameInput).toBeVisible();
-    
-    await consultationPage.fillStep4NameAndEmail(VALID_USER.name, VALID_USER.email);
-    await consultationPage.phoneNumberInput.waitFor({ state: 'visible', timeout: 10000 });
-    await expect(consultationPage.phoneNumberInput).toBeVisible();
-    
-    await consultationPage.fillStep5PhoneAndSubmit(VALID_USER.phoneNumber);
-    await expect(page).toHaveURL(/thankyou/i, { timeout: 10000 });
+    await expect(page).toHaveURL(/thankyou/i, { timeout: TIMEOUTS.MEDIUM });
   });
 });

@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { TIMEOUTS } from './utils/constants';
 
 /**
  * Playwright Configuration for Capslock Global QA Assignment
@@ -9,7 +10,7 @@ export default defineConfig({
   testDir: './tests',
   
   // Maximum time one test can run for
-  timeout: 30 * 1000,
+  timeout: TIMEOUTS.NAVIGATION,
   
   // Run tests in files in parallel
   fullyParallel: false,
@@ -48,10 +49,10 @@ export default defineConfig({
     viewport: { width: 1920, height: 1080 },
     
     // Maximum time for actions like click, fill, etc.
-    actionTimeout: 10 * 1000,
+    actionTimeout: TIMEOUTS.MEDIUM,
     
     // Navigation timeout
-    navigationTimeout: 30 * 1000,
+    navigationTimeout: TIMEOUTS.NAVIGATION,
   },
 
   // Configure projects for major browsers

@@ -57,43 +57,13 @@ export const EXPECTED_URLS = {
   ],
 };
 
-export const VALIDATION_MESSAGES = {
-  requiredField: 'Please fill out this field.',
-  invalidEmail: 'Please include an \'@\' in the email address.',
-  invalidZip: 'Please match the requested format.',
-  invalidPhone: 'Please match the requested format.',
-  email: 'Please include an \'@\' in the email address.',
-};
-
-export const VALIDATION_PATTERNS = {
-  zipCode: /^\d{5}$/,
-  phoneNumber: /^\d{10}$/,
-  email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-};
-
-export const TIMEOUTS = {
-  shortWait: 1000,
-  mediumWait: 3000,
-  longWait: 5000,
-};
-
-export const MULTI_STEP_FORM = {
-  step1: {
-    zipCode: '48201',
-  },
-  step2: {
-    interests: ['Safety'],
-  },
-  step3: {
-    propertyType: 'Owned House / Condo',
-  },
-  step4: {
-    name: 'John Doe',
-    email: 'john.doe@example.com',
-  },
-  step5: {
-    phoneNumber: '5551234567',
-  },
+export const DEFAULT_FORM_DATA = {
+  zipCode: '48201',
+  interests: ['Safety'],
+  propertyType: 'Owned House / Condo',
+  name: 'John Doe',
+  email: 'john.doe@example.com',
+  phoneNumber: '5551234567',
 };
 
 export const MICHIGAN_ZIP_CODES = {

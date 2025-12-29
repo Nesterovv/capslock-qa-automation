@@ -1,4 +1,7 @@
 import { Page, Locator } from '@playwright/test';
+import { TIMEOUTS } from '../utils/constants';
+import { waitForVisible, waitForNextStep, waitForAttached, InvalidFormOptionError } from '../utils/helpers';
+import { DEFAULT_FORM_DATA } from '../data/test-data';
 
 /**
  * Page Object Model for the Multi-Step Consultation Form
@@ -68,9 +71,9 @@ export class ConsultationPage {
     await this.page.goto('/');
     await this.page.waitForLoadState('networkidle');
     await this.page.waitForLoadState('domcontentloaded');
-    await this.zipCodeInput.waitFor({ state: 'visible', timeout: 15000 });
+    await waitForVisible(this.zipCodeInput, TIMEOUTS.LONG);
     await this.zipCodeInput.scrollIntoViewIfNeeded();
-    await this.zipCodeInput.waitFor({ state: 'attached' });
+    await waitForAttached(this.zipCodeInput);
   }
 
   async getCurrentStep(): Promise<number | null> {
@@ -88,9 +91,9 @@ export class ConsultationPage {
    * Validation triggers on button click
    */
   async fillStep1ZipCode(zipCode: string) {
-    await this.zipCodeInput.waitFor({ state: 'visible', timeout: 10000 });
+    await waitForVisible(this.zipCodeInput, TIMEOUTS.MEDIUM);
     await this.zipCodeInput.fill(zipCode);
-    await this.zipCodeNextButton.waitFor({ state: 'visible' });
+    await waitForVisible(this.zipCodeNextButton);
     await this.zipCodeNextButton.click();
   }
 
@@ -106,7 +109,7 @@ export class ConsultationPage {
     for (const interest of interests) {
       const card = this.getInterestCheckbox(interest);
       await card.click();
-      await card.waitFor({ state: 'attached' });
+      await waitForAttached(card);
     }
     await this.interestsNextButton.click();
   }
@@ -118,7 +121,12 @@ export class ConsultationPage {
       'Therapy': this.therapyCheckbox,
       'Other': this.otherCheckbox,
     };
-    return interestMap[interest] || this.otherCheckbox;
+    
+    if (!interestMap[interest]) {
+      throw new InvalidFormOptionError('interest', interest, Object.keys(interestMap));
+    }
+    
+    return interestMap[interest];
   }
 
   /**
@@ -128,18 +136,29 @@ export class ConsultationPage {
   async fillStep3PropertyType(propertyType: string) {
     const card = this.getPropertyTypeRadio(propertyType);
     await card.click();
-    await card.waitFor({ state: 'attached' });
+    await waitForAttached(card);
     await this.propertyTypeNextButton.click();
   }
 
   private getPropertyTypeRadio(propertyType: string): Locator {
+    const propertyTypeMap: { [key: string]: Locator } = {
+      'Owned House / Condo': this.ownedHouseRadio,
+      'Rental Property': this.rentalPropertyRadio,
+      'Mobile Home': this.mobileHomeRadio,
+    };
+    
+    const exactMatch = propertyTypeMap[propertyType];
+    if (exactMatch) return exactMatch;
+    
     if (propertyType.includes('Owned') || propertyType.includes('Condo') || propertyType.includes('House')) {
       return this.ownedHouseRadio;
     } else if (propertyType.includes('Rental')) {
       return this.rentalPropertyRadio;
-    } else {
+    } else if (propertyType.includes('Mobile')) {
       return this.mobileHomeRadio;
     }
+    
+    throw new InvalidFormOptionError('property type', propertyType, Object.keys(propertyTypeMap));
   }
 
   /**
@@ -173,21 +192,21 @@ export class ConsultationPage {
     email: string;
     phoneNumber: string;
   }) {
-    await this.zipCodeInput.waitFor({ state: 'visible', timeout: 10000 });
+    await waitForVisible(this.zipCodeInput, TIMEOUTS.MEDIUM);
     await this.fillStep1ZipCode(data.zipCode);
-    await this.safetyCheckbox.waitFor({ state: 'visible', timeout: 15000 });
+    await waitForNextStep(this.safetyCheckbox);
     
     await this.fillStep2Interests(data.interests);
-    await this.ownedHouseRadio.waitFor({ state: 'visible', timeout: 10000 });
+    await waitForNextStep(this.ownedHouseRadio);
     
     await this.fillStep3PropertyType(data.propertyType);
-    await this.nameInput.waitFor({ state: 'visible', timeout: 10000 });
+    await waitForNextStep(this.nameInput);
     
     await this.fillStep4NameAndEmail(data.name, data.email);
-    await this.phoneNumberInput.waitFor({ state: 'visible', timeout: 10000 });
+    await waitForNextStep(this.phoneNumberInput);
     
     await this.fillStep5PhoneAndSubmit(data.phoneNumber);
-    await this.page.waitForURL(/\/thankyou/i, { timeout: 10000 });
+    await this.page.waitForURL(/\/thankyou/i, { timeout: TIMEOUTS.MEDIUM });
   }
 
   async getValidationMessage(fieldLocator: Locator): Promise<string> {
@@ -204,7 +223,7 @@ export class ConsultationPage {
   }
 
   async waitForThankYouPage() {
-    await this.page.waitForURL(/\/thankyou/i, { timeout: 10000 });
+    await this.page.waitForURL(/\/thankyou/i, { timeout: TIMEOUTS.MEDIUM });
   }
 
   async isOnThankYouPage(): Promise<boolean> {
@@ -216,25 +235,43 @@ export class ConsultationPage {
   }
 
   /**
-   * Navigate to Step 4 with valid data
+   * Navigate to Step 4 with default or custom data
    */
-  async navigateToStep4() {
-    await this.fillStep1ZipCode('48201');
-    await this.safetyCheckbox.waitFor({ state: 'visible', timeout: 10000 });
+  async navigateToStep4(data?: {
+    zipCode?: string;
+    interests?: string[];
+    propertyType?: string;
+  }) {
+    const zipCode = data?.zipCode ?? DEFAULT_FORM_DATA.zipCode;
+    const interests = data?.interests ?? DEFAULT_FORM_DATA.interests;
+    const propertyType = data?.propertyType ?? DEFAULT_FORM_DATA.propertyType;
     
-    await this.fillStep2Interests(['Safety']);
-    await this.ownedHouseRadio.waitFor({ state: 'visible', timeout: 10000 });
+    await this.fillStep1ZipCode(zipCode);
+    await waitForNextStep(this.safetyCheckbox);
     
-    await this.fillStep3PropertyType('Owned House / Condo');
-    await this.nameInput.waitFor({ state: 'visible', timeout: 10000 });
+    await this.fillStep2Interests(interests);
+    await waitForNextStep(this.ownedHouseRadio);
+    
+    await this.fillStep3PropertyType(propertyType);
+    await waitForNextStep(this.nameInput);
   }
 
   /**
-   * Navigate to Step 5 with valid data
+   * Navigate to Step 5 with default or custom data
    */
-  async navigateToStep5(nameData: { name: string; email: string }) {
-    await this.navigateToStep4();
-    await this.fillStep4NameAndEmail(nameData.name, nameData.email);
-    await this.phoneNumberInput.waitFor({ state: 'visible', timeout: 10000 });
+  async navigateToStep5(data?: {
+    zipCode?: string;
+    interests?: string[];
+    propertyType?: string;
+    name?: string;
+    email?: string;
+  }) {
+    await this.navigateToStep4(data);
+    
+    const name = data?.name ?? DEFAULT_FORM_DATA.name;
+    const email = data?.email ?? DEFAULT_FORM_DATA.email;
+    
+    await this.fillStep4NameAndEmail(name, email);
+    await waitForNextStep(this.phoneNumberInput);
   }
 }
