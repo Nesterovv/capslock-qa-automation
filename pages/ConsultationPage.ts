@@ -70,7 +70,7 @@ export class ConsultationPage {
     await this.page.waitForLoadState('domcontentloaded');
     await this.zipCodeInput.waitFor({ state: 'visible', timeout: 15000 });
     await this.zipCodeInput.scrollIntoViewIfNeeded();
-    await this.page.waitForTimeout(1000);
+    await this.zipCodeInput.waitFor({ state: 'attached' });
   }
 
   async getCurrentStep(): Promise<number | null> {
@@ -90,9 +90,8 @@ export class ConsultationPage {
   async fillStep1ZipCode(zipCode: string) {
     await this.zipCodeInput.waitFor({ state: 'visible', timeout: 10000 });
     await this.zipCodeInput.fill(zipCode);
-    await this.page.waitForTimeout(500);
+    await this.zipCodeNextButton.waitFor({ state: 'visible' });
     await this.zipCodeNextButton.click();
-    await this.page.waitForTimeout(3000);
   }
 
   async hasZipCodeError(): Promise<boolean> {
@@ -107,7 +106,7 @@ export class ConsultationPage {
     for (const interest of interests) {
       const card = this.getInterestCheckbox(interest);
       await card.click();
-      await this.page.waitForTimeout(300);
+      await card.waitFor({ state: 'attached' });
     }
     await this.interestsNextButton.click();
   }
@@ -129,7 +128,7 @@ export class ConsultationPage {
   async fillStep3PropertyType(propertyType: string) {
     const card = this.getPropertyTypeRadio(propertyType);
     await card.click();
-    await this.page.waitForTimeout(300);
+    await card.waitFor({ state: 'attached' });
     await this.propertyTypeNextButton.click();
   }
 
@@ -176,24 +175,19 @@ export class ConsultationPage {
   }) {
     await this.zipCodeInput.waitFor({ state: 'visible', timeout: 10000 });
     await this.fillStep1ZipCode(data.zipCode);
-    
-    await this.page.waitForTimeout(2000);
     await this.safetyCheckbox.waitFor({ state: 'visible', timeout: 15000 });
+    
     await this.fillStep2Interests(data.interests);
-    
-    await this.page.waitForTimeout(1000);
     await this.ownedHouseRadio.waitFor({ state: 'visible', timeout: 10000 });
+    
     await this.fillStep3PropertyType(data.propertyType);
-    
-    await this.page.waitForTimeout(1000);
     await this.nameInput.waitFor({ state: 'visible', timeout: 10000 });
+    
     await this.fillStep4NameAndEmail(data.name, data.email);
-    
-    await this.page.waitForTimeout(1000);
     await this.phoneNumberInput.waitFor({ state: 'visible', timeout: 10000 });
-    await this.fillStep5PhoneAndSubmit(data.phoneNumber);
     
-    await this.page.waitForTimeout(2000);
+    await this.fillStep5PhoneAndSubmit(data.phoneNumber);
+    await this.page.waitForURL(/\/thankyou/i, { timeout: 10000 });
   }
 
   async getValidationMessage(fieldLocator: Locator): Promise<string> {
@@ -226,15 +220,12 @@ export class ConsultationPage {
    */
   async navigateToStep4() {
     await this.fillStep1ZipCode('48201');
-    await this.page.waitForTimeout(1000);
     await this.safetyCheckbox.waitFor({ state: 'visible', timeout: 10000 });
     
     await this.fillStep2Interests(['Safety']);
-    await this.page.waitForTimeout(1000);
     await this.ownedHouseRadio.waitFor({ state: 'visible', timeout: 10000 });
     
     await this.fillStep3PropertyType('Owned House / Condo');
-    await this.page.waitForTimeout(1000);
     await this.nameInput.waitFor({ state: 'visible', timeout: 10000 });
   }
 
@@ -244,7 +235,6 @@ export class ConsultationPage {
   async navigateToStep5(nameData: { name: string; email: string }) {
     await this.navigateToStep4();
     await this.fillStep4NameAndEmail(nameData.name, nameData.email);
-    await this.page.waitForTimeout(1000);
     await this.phoneNumberInput.waitFor({ state: 'visible', timeout: 10000 });
   }
 }

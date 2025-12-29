@@ -84,15 +84,12 @@ test.describe('Consultation Form - Multi-Step Flow', () => {
     };
     
     await consultationPage.fillStep1ZipCode(formData.zipCode);
-    await page.waitForTimeout(1000);
     await consultationPage.safetyCheckbox.waitFor({ state: 'visible', timeout: 10000 });
     
     await consultationPage.fillStep2Interests(formData.interests);
-    await page.waitForTimeout(1000);
     await consultationPage.ownedHouseRadio.waitFor({ state: 'visible', timeout: 10000 });
     
     await consultationPage.fillStep3PropertyType(formData.propertyType);
-    await page.waitForTimeout(1000);
     await consultationPage.nameInput.waitFor({ state: 'visible', timeout: 10000 });
     
     await consultationPage.nameInput.fill(formData.name);
@@ -115,7 +112,7 @@ test.describe('Consultation Form - Multi-Step Flow', () => {
     await consultationPage.emailInput.fill(formData.email);
     await consultationPage.goToEstimateButton.click();
     
-    await page.waitForTimeout(500);
+    await consultationPage.emailInput.waitFor({ state: 'attached' });
     const validationMessage = await consultationPage.getValidationMessage(consultationPage.emailInput);
     expect(validationMessage).not.toBe('');
   });
@@ -133,7 +130,7 @@ test.describe('Consultation Form - Multi-Step Flow', () => {
     await consultationPage.phoneNumberInput.fill(formData.phoneNumber);
     await consultationPage.submitButton.click();
     
-    await page.waitForTimeout(2000);
+    await page.waitForLoadState('networkidle');
     const isOnThankYou = await consultationPage.isOnThankYouPage();
     expect(isOnThankYou).toBe(false);
   });
@@ -149,7 +146,7 @@ test.describe('Consultation Form - Multi-Step Flow', () => {
     await consultationPage.phoneNumberInput.fill(phoneNumber);
     await consultationPage.submitButton.click();
     
-    await page.waitForTimeout(2000);
+    await page.waitForLoadState('networkidle');
     const isOnThankYou = await consultationPage.isOnThankYouPage();
     expect(isOnThankYou).toBe(false);
   });
@@ -160,7 +157,7 @@ test.describe('Consultation Form - Multi-Step Flow', () => {
     await consultationPage.nameInput.fill(VALID_USER.name);
     await consultationPage.goToEstimateButton.click();
     
-    await page.waitForTimeout(500);
+    await consultationPage.emailInput.waitFor({ state: 'attached' });
     const validationMessage = await consultationPage.getValidationMessage(consultationPage.emailInput);
     expect(validationMessage).not.toBe('');
   });
@@ -186,16 +183,20 @@ test.describe('Consultation Form - Behavior and UX', () => {
 
   test('Should navigate through all 5 steps with valid data', async ({ page }) => {
     await consultationPage.fillStep1ZipCode(MICHIGAN_ZIP_CODES.detroit);
-    await expect(consultationPage.safetyCheckbox).toBeVisible({ timeout: 5000 });
+    await consultationPage.safetyCheckbox.waitFor({ state: 'visible', timeout: 10000 });
+    await expect(consultationPage.safetyCheckbox).toBeVisible();
     
     await consultationPage.fillStep2Interests(['Safety']);
-    await expect(consultationPage.ownedHouseRadio).toBeVisible({ timeout: 5000 });
+    await consultationPage.ownedHouseRadio.waitFor({ state: 'visible', timeout: 10000 });
+    await expect(consultationPage.ownedHouseRadio).toBeVisible();
     
     await consultationPage.fillStep3PropertyType('Owned House / Condo');
-    await expect(consultationPage.nameInput).toBeVisible({ timeout: 5000 });
+    await consultationPage.nameInput.waitFor({ state: 'visible', timeout: 10000 });
+    await expect(consultationPage.nameInput).toBeVisible();
     
     await consultationPage.fillStep4NameAndEmail(VALID_USER.name, VALID_USER.email);
-    await expect(consultationPage.phoneNumberInput).toBeVisible({ timeout: 5000 });
+    await consultationPage.phoneNumberInput.waitFor({ state: 'visible', timeout: 10000 });
+    await expect(consultationPage.phoneNumberInput).toBeVisible();
     
     await consultationPage.fillStep5PhoneAndSubmit(VALID_USER.phoneNumber);
     await expect(page).toHaveURL(/thankyou/i, { timeout: 10000 });
